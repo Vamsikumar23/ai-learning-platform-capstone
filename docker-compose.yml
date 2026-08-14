@@ -1,0 +1,30 @@
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes: [mongo_data:/data/db]
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+  server:
+    build: {context: ., dockerfile: Dockerfile.server}
+    environment:
+      PORT: 4000
+      MONGO_URI: mongodb://mongo:27017/ai_learning_platform
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: docker-demo-secret
+      CLIENT_URL: http://localhost:3000
+    depends_on: [mongo, redis]
+    ports: ["4000:4000"]
+  worker:
+    build: {context: ., dockerfile: Dockerfile.server}
+    command: ["npm","run","worker"]
+    environment:
+      MONGO_URI: mongodb://mongo:27017/ai_learning_platform
+      REDIS_URL: redis://redis:6379
+    depends_on: [mongo, redis]
+  client:
+    build: {context: ., dockerfile: Dockerfile.client}
+    depends_on: [server]
+    ports: ["3000:3000"]
+volumes: {mongo_data: {}}
